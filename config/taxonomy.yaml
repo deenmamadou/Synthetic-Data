@@ -1,0 +1,373 @@
+# Error Taxonomy Configuration
+# Defines all error codes, categories, and severity levels
+
+version: "1.0"
+
+# Error categories
+categories:
+  TEXT:
+    description: "Transcript/text-related issues"
+    prefix: "TEXT_"
+  
+  AUDIO:
+    description: "Audio signal issues"
+    prefix: "AUDIO_"
+  
+  PAIR:
+    description: "Audio-transcript alignment issues"
+    prefix: "PAIR_"
+  
+  SYSTEM:
+    description: "Pipeline/system errors"
+    prefix: "SYSTEM_"
+
+# Severity levels
+severity_levels:
+  CRITICAL:
+    value: 1
+    description: "Immediate reject, unusable data"
+    action: "reject"
+  
+  HIGH:
+    value: 2
+    description: "Likely reject, needs review"
+    action: "quarantine"
+  
+  MEDIUM:
+    value: 3
+    description: "Quality concern, flag for sampling"
+    action: "flag"
+  
+  LOW:
+    value: 4
+    description: "Minor issue, acceptable with note"
+    action: "accept_with_note"
+  
+  INFO:
+    value: 5
+    description: "Informational, no action needed"
+    action: "log"
+
+# Error codes
+errors:
+  # ============================================
+  # TEXT ERRORS (Transcript validation)
+  # ============================================
+  
+  TEXT_STYLE_PUNCTUATION:
+    category: TEXT
+    severity: MEDIUM
+    description: "Punctuation style violation"
+    examples:
+      - "Missing sentence-ending punctuation"
+      - "Unbalanced quotation marks"
+    remediation: "Fix punctuation in source transcript"
+  
+  TEXT_STYLE_CASING:
+    category: TEXT
+    severity: MEDIUM
+    description: "Casing style violation"
+    examples:
+      - "Sentence doesn't start with capital"
+      - "Excessive ALL CAPS words"
+    remediation: "Fix casing in source transcript"
+  
+  TEXT_STYLE_NUMBERS:
+    category: TEXT
+    severity: MEDIUM
+    description: "Number format violation"
+    examples:
+      - "Written '$5' instead of 'five dollars'"
+      - "Written '10%' instead of 'ten percent'"
+    remediation: "Convert numbers to spoken format"
+  
+  TEXT_FORBIDDEN_PATTERN:
+    category: TEXT
+    severity: HIGH
+    description: "Contains forbidden pattern"
+    examples:
+      - "Placeholder tokens like {laugh}"
+      - "XML tags like <unk>"
+    remediation: "Remove or replace forbidden patterns"
+  
+  TEXT_FORBIDDEN_CHARS:
+    category: TEXT
+    severity: HIGH
+    description: "Contains forbidden characters"
+    examples:
+      - "Special characters: @, #, $"
+      - "Control characters"
+    remediation: "Remove forbidden characters"
+  
+  TEXT_REPETITION:
+    category: TEXT
+    severity: MEDIUM
+    description: "Excessive repetition detected"
+    examples:
+      - "Word repetition: 'the the the'"
+      - "Character repetition: 'soooooo'"
+    remediation: "Fix repetition in source transcript"
+  
+  TEXT_LENGTH_VIOLATION:
+    category: TEXT
+    severity: HIGH
+    description: "Text length outside bounds"
+    examples:
+      - "Empty transcript"
+      - "Transcript exceeds maximum length"
+    remediation: "Adjust transcript length"
+  
+  TEXT_WHITESPACE:
+    category: TEXT
+    severity: LOW
+    description: "Whitespace formatting issue"
+    examples:
+      - "Double spaces"
+      - "Leading/trailing whitespace"
+    remediation: "Normalize whitespace"
+  
+  TEXT_BANNED_TERM:
+    category: TEXT
+    severity: HIGH
+    description: "Contains banned term"
+    examples:
+      - "Profanity (if policy is reject)"
+      - "Custom banned terms"
+    remediation: "Remove or replace banned term"
+  
+  TEXT_ENCODING:
+    category: TEXT
+    severity: CRITICAL
+    description: "Text encoding error"
+    examples:
+      - "Invalid UTF-8 sequences"
+      - "Mojibake characters"
+    remediation: "Fix source text encoding"
+
+  # ============================================
+  # AUDIO ERRORS (Signal validation)
+  # ============================================
+  
+  AUDIO_CLIPPING:
+    category: AUDIO
+    severity: CRITICAL
+    description: "Audio clipping detected"
+    examples:
+      - "Peak amplitude at ±1.0"
+      - "Clipping ratio exceeds threshold"
+    remediation: "Reduce synthesis volume or re-record"
+  
+  AUDIO_TOO_SHORT:
+    category: AUDIO
+    severity: CRITICAL
+    description: "Audio duration too short"
+    examples:
+      - "Duration < 0.5 seconds"
+    remediation: "Check synthesis output or source"
+  
+  AUDIO_TOO_LONG:
+    category: AUDIO
+    severity: HIGH
+    description: "Audio duration too long"
+    examples:
+      - "Duration > 5 minutes"
+    remediation: "Split into smaller segments"
+  
+  AUDIO_NO_SPEECH:
+    category: AUDIO
+    severity: CRITICAL
+    description: "No speech detected in audio"
+    examples:
+      - "Speech ratio < 20%"
+      - "All silence or noise"
+    remediation: "Check synthesis pipeline"
+  
+  AUDIO_EXCESSIVE_SILENCE:
+    category: AUDIO
+    severity: MEDIUM
+    description: "Excessive silence in audio"
+    examples:
+      - "Long leading silence"
+      - "Long trailing silence"
+    remediation: "Trim silence from audio"
+  
+  AUDIO_LOW_VOLUME:
+    category: AUDIO
+    severity: MEDIUM
+    description: "Audio volume too low"
+    examples:
+      - "RMS below threshold"
+      - "Near-silent audio"
+    remediation: "Increase synthesis volume"
+  
+  AUDIO_DC_OFFSET:
+    category: AUDIO
+    severity: LOW
+    description: "DC offset detected"
+    examples:
+      - "Mean amplitude significantly non-zero"
+    remediation: "Apply DC offset removal"
+  
+  AUDIO_SAMPLE_RATE:
+    category: AUDIO
+    severity: MEDIUM
+    description: "Unexpected sample rate"
+    examples:
+      - "Sample rate below minimum"
+      - "Sample rate doesn't match expected"
+    remediation: "Resample audio or fix synthesis config"
+  
+  AUDIO_FORMAT_ERROR:
+    category: AUDIO
+    severity: CRITICAL
+    description: "Audio file format error"
+    examples:
+      - "Corrupted file"
+      - "Unsupported format"
+    remediation: "Re-synthesize or convert format"
+  
+  AUDIO_GLITCH:
+    category: AUDIO
+    severity: HIGH
+    description: "Audio glitch or artifact detected"
+    examples:
+      - "Sudden amplitude spike"
+      - "Digital artifact"
+    remediation: "Re-synthesize audio"
+
+  # ============================================
+  # PAIR ERRORS (Alignment validation)
+  # ============================================
+  
+  PAIR_MISMATCH:
+    category: PAIR
+    severity: HIGH
+    description: "Audio-transcript mismatch"
+    examples:
+      - "WER between 20-50%"
+      - "Significant content differences"
+    remediation: "Verify correct pairing or re-synthesize"
+  
+  PAIR_SEVERE_MISMATCH:
+    category: PAIR
+    severity: CRITICAL
+    description: "Severe audio-transcript mismatch"
+    examples:
+      - "WER > 50%"
+      - "Completely different content"
+    remediation: "Check file pairing, likely wrong files"
+  
+  PAIR_LENGTH_MISMATCH:
+    category: PAIR
+    severity: HIGH
+    description: "Duration doesn't match expected"
+    examples:
+      - "Audio much shorter than expected for transcript"
+      - "Audio much longer than expected"
+    remediation: "Check for truncation or wrong pairing"
+  
+  PAIR_MISSING_WORDS:
+    category: PAIR
+    severity: MEDIUM
+    description: "Key words missing from audio"
+    examples:
+      - "Important keywords not recognized"
+      - "Low keyword coverage"
+    remediation: "Review synthesis quality"
+  
+  PAIR_EXTRA_WORDS:
+    category: PAIR
+    severity: MEDIUM
+    description: "Extra words in audio not in transcript"
+    examples:
+      - "ASR detected words not in reference"
+      - "Possible hallucination or noise"
+    remediation: "Review audio for artifacts"
+  
+  PAIR_LOW_CONFIDENCE:
+    category: PAIR
+    severity: MEDIUM
+    description: "Low ASR confidence"
+    examples:
+      - "Average confidence below threshold"
+      - "Many low-confidence words"
+    remediation: "Review audio quality or re-synthesize"
+  
+  PAIR_ALIGNMENT_GAPS:
+    category: PAIR
+    severity: MEDIUM
+    description: "Gaps in forced alignment"
+    examples:
+      - "Large unaligned sections"
+      - "Words with no timestamp"
+    remediation: "Review audio for issues"
+  
+  PAIR_SPEAKING_RATE:
+    category: PAIR
+    severity: MEDIUM
+    description: "Unusual speaking rate"
+    examples:
+      - "Speaking too fast (> 5 words/sec)"
+      - "Speaking too slow (< 1 word/sec)"
+    remediation: "Adjust synthesis speed parameter"
+
+  # ============================================
+  # SYSTEM ERRORS (Pipeline issues)
+  # ============================================
+  
+  SYSTEM_FILE_NOT_FOUND:
+    category: SYSTEM
+    severity: CRITICAL
+    description: "File not found"
+    examples:
+      - "Audio file missing"
+      - "Transcript file missing"
+    remediation: "Check file paths and existence"
+  
+  SYSTEM_FILE_READ_ERROR:
+    category: SYSTEM
+    severity: CRITICAL
+    description: "Error reading file"
+    examples:
+      - "Permission denied"
+      - "I/O error"
+    remediation: "Check file permissions and disk"
+  
+  SYSTEM_ASR_ERROR:
+    category: SYSTEM
+    severity: HIGH
+    description: "ASR processing error"
+    examples:
+      - "ASR model failed"
+      - "Timeout during transcription"
+    remediation: "Retry or check ASR configuration"
+  
+  SYSTEM_TIMEOUT:
+    category: SYSTEM
+    severity: HIGH
+    description: "Processing timeout"
+    examples:
+      - "Stage exceeded time limit"
+    remediation: "Retry or increase timeout"
+  
+  SYSTEM_UNKNOWN:
+    category: SYSTEM
+    severity: HIGH
+    description: "Unknown system error"
+    examples:
+      - "Unexpected exception"
+    remediation: "Check logs for details"
+
+# Aggregation rules for multiple errors
+aggregation:
+  # If any CRITICAL error, overall severity is CRITICAL
+  # If multiple HIGH errors, may escalate to CRITICAL
+  escalation_rules:
+    - condition: "count(CRITICAL) >= 1"
+      result: "CRITICAL"
+    - condition: "count(HIGH) >= 3"
+      result: "CRITICAL"
+    - condition: "count(HIGH) >= 1"
+      result: "HIGH"
+    - condition: "count(MEDIUM) >= 5"
+      result: "HIGH"

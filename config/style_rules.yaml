@@ -1,0 +1,150 @@
+# Style Rules Configuration for Transcript QA
+# These rules define what constitutes a valid, style-compliant transcript
+
+version: "1.0"
+
+# Punctuation rules
+punctuation:
+  # Require sentence-ending punctuation
+  require_sentence_ending: true
+  allowed_sentence_endings: [".", "?", "!"]
+  
+  # Comma rules
+  max_consecutive_commas: 1
+  
+  # Quotation marks must be balanced
+  require_balanced_quotes: true
+  quote_styles: ["\"", "'"]
+  
+  # Ellipsis handling
+  ellipsis_format: "..."  # or "…" (single character)
+  max_consecutive_periods: 3
+
+# Casing rules
+casing:
+  # Sentence capitalization
+  require_sentence_start_capital: true
+  
+  # ALL CAPS detection (often indicates errors)
+  max_all_caps_words: 3
+  all_caps_exceptions: ["I", "OK", "TV", "US", "UK", "AI", "API", "CEO", "CFO", "CTO"]
+  
+  # Mixed case detection (e.g., "tHiS")
+  reject_mixed_case: true
+
+# Number and date formatting
+numbers:
+  # How numbers should be formatted
+  # "spoken" = "five dollars", "written" = "$5"
+  preferred_format: "spoken"
+  
+  # Specific rules
+  spell_out_below: 10  # Numbers below this should be spelled out
+  currency_format: "spoken"  # "five dollars" not "$5"
+  percentage_format: "spoken"  # "ten percent" not "10%"
+  date_format: "spoken"  # "January fifth" not "1/5"
+  time_format: "spoken"  # "three thirty" not "3:30"
+  phone_format: "spoken"  # "five five five one two three four"
+  
+  # Exceptions (always allow these written forms)
+  allow_written: ["911", "401k", "24/7"]
+
+# Character set rules
+characters:
+  # Allowed character set (regex pattern)
+  allowed_pattern: "^[a-zA-Z0-9\\s.,!?'\"\\-:;()\\[\\]&]+$"
+  
+  # Reject specific characters
+  forbidden_chars: ["@", "#", "$", "%", "^", "*", "_", "=", "+", "<", ">", "|", "\\", "`", "~"]
+  
+  # Reject control characters and weird Unicode
+  reject_control_chars: true
+  reject_non_ascii: false  # Set true if you want ASCII-only
+  
+  # Reject emojis
+  reject_emojis: true
+
+# Forbidden patterns (regex)
+forbidden_patterns:
+  - pattern: "\\{[^}]+\\}"  # Placeholder tokens like {laugh}, {noise}
+    message: "Contains placeholder token"
+  - pattern: "<[^>]+>"  # XML-like tags
+    message: "Contains XML-like tag"
+  - pattern: "\\[\\[.*?\\]\\]"  # Double brackets
+    message: "Contains double bracket notation"
+  - pattern: "<unk>"
+    message: "Contains unknown token marker"
+  - pattern: "\\s{3,}"  # Triple+ spaces
+    message: "Contains excessive whitespace"
+  - pattern: "\\.\\.\\.\\.+"  # Four or more periods
+    message: "Contains excessive periods"
+
+# Repetition rules
+repetition:
+  # Maximum consecutive identical words
+  max_word_repetition: 2  # "the the" ok, "the the the" not ok
+  
+  # Maximum consecutive identical characters
+  max_char_repetition: 3  # "sooo" ok, "soooo" not ok
+  
+  # Exceptions for repetition
+  repetition_exceptions: ["ha", "haha", "bye", "no", "yes", "go"]
+
+# Length constraints
+length:
+  min_words: 1
+  max_words: 1000
+  min_chars: 1
+  max_chars: 10000
+  
+  # Word length constraints
+  max_word_length: 45  # Longest English word is ~45 chars
+  
+  # Speaking rate constraints (for alignment with audio)
+  min_words_per_second: 1.0
+  max_words_per_second: 5.0
+
+# Content rules
+content:
+  # Profanity handling
+  profanity_policy: "allow"  # "allow", "flag", "reject"
+  
+  # Custom banned terms (add your own)
+  banned_terms: []
+  
+  # Required terms (if any must be present)
+  required_terms: []
+
+# Disfluency rules (for conversational transcripts)
+disfluencies:
+  # How to handle disfluencies
+  policy: "allow"  # "allow", "normalize", "reject"
+  
+  # Recognized disfluency patterns
+  allowed_disfluencies:
+    - "um"
+    - "uh"
+    - "er"
+    - "ah"
+    - "hmm"
+    - "mm"
+    - "mhm"
+    - "uh-huh"
+    - "mm-hmm"
+  
+  # Maximum disfluencies per 100 words
+  max_per_100_words: 10
+
+# Whitespace rules
+whitespace:
+  # Trim leading/trailing whitespace
+  require_trimmed: true
+  
+  # No double spaces
+  max_consecutive_spaces: 1
+  
+  # No tabs
+  reject_tabs: true
+  
+  # Line break handling
+  allow_line_breaks: false  # Single-line transcripts only

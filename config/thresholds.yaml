@@ -1,0 +1,146 @@
+# QA Thresholds Configuration
+# Defines pass/fail thresholds and scoring weights
+
+version: "1.0"
+
+# Audio signal thresholds
+audio:
+  # Duration constraints (seconds)
+  min_duration: 0.5
+  max_duration: 300.0  # 5 minutes
+  
+  # Sample rate requirements
+  required_sample_rate: null  # null = any, or specify e.g. 16000
+  min_sample_rate: 8000
+  
+  # Clipping detection
+  clipping_threshold: 0.99  # Amplitude threshold for clipping detection
+  max_clipping_ratio: 0.01  # Max 1% of samples can be clipped
+  
+  # Silence detection
+  min_speech_ratio: 0.2  # At least 20% of audio should be speech
+  max_leading_silence: 2.0  # Max seconds of silence at start
+  max_trailing_silence: 3.0  # Max seconds of silence at end
+  
+  # Signal quality
+  min_rms: 0.001  # Minimum RMS (reject near-silent files)
+  max_dc_offset: 0.1  # Maximum DC offset
+
+# ASR agreement thresholds
+asr:
+  # Word Error Rate thresholds
+  wer_accept: 0.10  # WER <= 10% = accept
+  wer_quarantine: 0.30  # 10% < WER <= 30% = quarantine
+  # WER > 30% = reject
+  
+  # Character Error Rate (alternative metric)
+  cer_accept: 0.05
+  cer_quarantine: 0.15
+  
+  # Length ratio (hypothesis length / reference length)
+  min_length_ratio: 0.7
+  max_length_ratio: 1.3
+  
+  # Keyword coverage (what % of important words are recognized)
+  min_keyword_coverage: 0.8
+  
+  # Confidence thresholds (if ASR provides confidence scores)
+  min_avg_confidence: 0.7
+  min_word_confidence: 0.3  # Flag words below this
+
+# Forced alignment thresholds (if using alignment)
+alignment:
+  # Maximum unaligned duration ratio
+  max_unaligned_ratio: 0.1  # Max 10% of audio unaligned
+  
+  # Maximum gap between aligned words (seconds)
+  max_word_gap: 2.0
+  
+  # Speaking rate bounds (words per second)
+  min_speaking_rate: 1.0
+  max_speaking_rate: 5.0
+
+# Scoring weights (must sum to 1.0)
+scoring:
+  weights:
+    asr_agreement: 0.40  # WER-based score
+    alignment_quality: 0.30  # Forced alignment (or 0 if not used)
+    audio_health: 0.20  # Signal quality metrics
+    transcript_style: 0.10  # Style compliance
+  
+  # If not using forced alignment, redistribute weight
+  weights_no_alignment:
+    asr_agreement: 0.55
+    audio_health: 0.30
+    transcript_style: 0.15
+
+# Bucket thresholds
+buckets:
+  accept:
+    min_score: 0.85
+    max_wer: 0.10
+    description: "High quality, ready for use"
+  
+  accept_low_score:
+    min_score: 0.70
+    max_wer: 0.20
+    description: "Acceptable but sample more frequently for review"
+  
+  quarantine:
+    min_score: 0.50
+    max_wer: 0.30
+    description: "Needs manual review or regeneration"
+  
+  reject:
+    description: "Clearly broken, do not use"
+
+# Hard reject rules (any of these = immediate reject)
+hard_reject:
+  # Audio issues
+  - condition: "clipping_ratio > max_clipping_ratio"
+    reason: "AUDIO_CLIPPING"
+  - condition: "duration < min_duration"
+    reason: "AUDIO_TOO_SHORT"
+  - condition: "duration > max_duration"
+    reason: "AUDIO_TOO_LONG"
+  - condition: "speech_ratio < min_speech_ratio"
+    reason: "AUDIO_NO_SPEECH"
+  
+  # Transcript issues
+  - condition: "style_pass == false"
+    reason: "TEXT_STYLE_VIOLATION"
+  
+  # Alignment issues
+  - condition: "wer > 0.50"
+    reason: "PAIR_SEVERE_MISMATCH"
+
+# Sampling configuration for human review
+sampling:
+  # Samples per bucket per batch
+  samples_per_bucket:
+    accept: 5
+    accept_low_score: 10
+    quarantine: 20
+    reject: 5
+  
+  # Active sampling: prioritize samples near thresholds
+  active_sampling:
+    enabled: true
+    threshold_margin: 0.05  # Sample items within 5% of bucket boundaries
+  
+  # Stratification dimensions
+  stratify_by:
+    - voice_id
+    - synthesis_config
+    - source_type
+
+# Drift detection
+drift:
+  # Alert if failure rate exceeds baseline by this much
+  alert_threshold: 0.10  # 10% increase triggers alert
+  
+  # Lookback window for baseline
+  baseline_window_hours: 24
+  
+  # Minimum samples before alerting
+  min_samples_for_alert: 100
